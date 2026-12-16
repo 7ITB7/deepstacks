@@ -659,7 +659,7 @@ function markText(el, s) {
   const parts = String(s || "").replace(/\[\[tag\]\]/g, "<mark>").replace(/\[\[\/tag\]\]/g, "</mark>").split(/(<(?:em|b|strong|mark)>.*?<\/(?:em|b|strong|mark)>)/i);
   for (const p of parts) {
     const m = /^<(em|b|strong|mark)>(.*?)<\/\1>$/i.exec(p);
-    if (m) el.append(h("mark", { text: plain(m[2]) })); else if (p) el.append(plain(p) + (/\s$/.test(p) ? " " : ""));
+    if (m) el.append(h("mark", { text: plain(m[2]) })); else if (p) el.append((/^\s/.test(p) ? " " : "") + plain(p) + (/\s$/.test(p) ? " " : ""));
   }
 }
 
