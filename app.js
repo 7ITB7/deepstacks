@@ -779,6 +779,7 @@ async function runAccounts(fresh = true) {
   scheduleWitness();
 }
 function accRow(x, g) {
+  if (g && g.list.length < 2) g = null; // a story printed once needs no tag
   const src = x.book ? SOURCES.ia : SOURCES.loc;
   const ex = h("div", { class: "x" }); if (x.excerpt) markText(ex, x.excerpt); else ex.textContent = x.enriched ? "" : "Reading the page…";
   const tag = g ? h("span", { class: "tag" + (g.first === x ? " first" : ""), style: `--c:${g.c}` }, h("i", { style: `display:inline-block;width:8px;height:8px;border-radius:2px;background:${g.c};margin-right:6px` }), g.first === x ? `First seen · account ${g.n}` : `Copy of account ${g.n}`) : null;
@@ -822,8 +823,14 @@ function computeWitness() {
   W.groups = groups; W.groupOf = new Map(); for (const g of groups) for (const x of g.list) W.groupOf.set(x.id, g);
   const copies = withText.length - groups.length;
   box.hidden = false;
+  if (!copies) {
+    box.replaceChildren(h("div", { class: "w-head" }, h("span", { class: "w-big", text: String(groups.length) }),
+      h("span", { class: "w-sub", text: `separate accounts in ${withText.length} pages. None of these pages copies another, so each is its own witness.` })), h("div", { id: "witnessAI" }));
+    if (window.DSAI && DSAI.witnessTools) DSAI.witnessTools(groups, $("#witnessAI"));
+    renderAccounts(); return;
+  }
   const bars = h("div", { class: "w-bars", "aria-hidden": "true" }, groups.slice(0, 40).map(g => h("i", { style: `--c:${g.c};height:${Math.max(10, g.list.length / groups[0].list.length * 100)}%` })));
-  const glist = h("div", { class: "w-groups" }, groups.slice(0, 8).map(g => h("button", { class: "w-g", type: "button", onclick: () => { A.filterGroup = A.filterGroup === g.n ? null : g.n; renderAccounts(); toast(A.filterGroup ? `Showing account ${g.n} only` : "Showing all pages"); } },
+  const glist = h("div", { class: "w-groups" }, groups.filter(g => g.list.length > 1).slice(0, 8).map(g => h("button", { class: "w-g", type: "button", onclick: () => { A.filterGroup = A.filterGroup === g.n ? null : g.n; renderAccounts(); toast(A.filterGroup ? `Showing account ${g.n} only` : "Showing all pages"); } },
     h("span", { class: "sw", style: `--c:${g.c}` }), h("span", { class: "gt", text: `${g.n}. ${firstWords(g.first.excerpt, 12)}` }),
     h("span", { class: "gn", text: `${g.list.length} page${g.list.length === 1 ? "" : "s"}, from ${(g.first.date && longDate(g.first.date)) || fmtYear(g.first.year) || "an unknown date"}` }))));
   const aiSlot = h("div", { id: "witnessAI" });

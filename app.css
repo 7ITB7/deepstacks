@@ -244,3 +244,5 @@ textarea{min-height:80px;resize:vertical}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 body.asearched #accStarters{display:none}
+html,body{overflow-x:hidden}
+.acc>div,.w-g .gt{min-width:0;overflow-wrap:anywhere}
