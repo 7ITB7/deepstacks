@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deep Stacks</title>
+<meta name="description" content="One search across the old world's archives: drawings, photos, manuscripts and strange first-hand accounts, back to 10,000 BC.">
+<meta name="theme-color" content="#15122b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,400&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="#search" aria-label="Deep Stacks home"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="6" width="4" height="18" rx="1"/><rect x="8.5" y="3" width="4" height="21" rx="1"/><rect x="14" y="8" width="4" height="16" rx="1"/><rect x="19.5" y="4.5" width="4" height="19.5" rx="1" transform="rotate(8 21.5 14)"/></svg>Deep Stacks</a>
+  <div class="top-r">
+    <button class="pillbtn ai-meter" id="meterBtn" type="button" hidden></button>
+    <button class="iconbtn" id="openSettings" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </div>
+</header>
+
+<main>
+<!-- ============ SEARCH ============ -->
+<section id="view-search" class="view" aria-label="Search">
+  <div class="hero" id="hero">
+    <h1>Nine archives, one call slip.</h1>
+    <p>Drawings, photographs, manuscripts and books from the Ice Age to 1899. Sort by least seen to find what nobody has posted yet.</p>
+  </div>
+
+  <form class="slip" id="searchForm" role="search" autocomplete="off">
+    <label class="slip-l" for="q">Call for</label>
+    <div class="slip-row">
+      <input id="q" type="search" enterkeyhint="search" placeholder="star fort, aqueduct, comet" aria-label="Search the archives">
+      <button class="btn primary" type="submit">Search</button>
+    </div>
+    <div class="slip-tools">
+      <button class="tog" id="periodTog" type="button" aria-pressed="true">Period words</button>
+      <button class="tog ai" id="thenSpeakBtn" type="button"><span class="spark" aria-hidden="true">✦</span>Their words</button>
+      <button class="tog" id="filtersBtn" type="button" aria-expanded="false" aria-controls="filters">Filters</button>
+    </div>
+    <div class="terms" id="termsLine" hidden></div>
+  </form>
+
+  <div class="filters" id="filters" hidden>
+    <div class="frow"><span class="fl">Years</span>
+      <div class="years" data-years="s">
+        <input type="number" inputmode="numeric" data-y="from" aria-label="From year"><button type="button" class="era-ad" data-e="from">BC</button>
+        <span>to</span>
+        <input type="number" inputmode="numeric" data-y="to" aria-label="To year"><button type="button" class="era-ad" data-e="to">AD</button>
+      </div></div>
+    <div class="frow"><span class="fl">Eras</span><div class="chips" data-eras="s"></div></div>
+    <div class="frow"><span class="fl">Show</span><div class="seg" id="kindSeg"><button type="button" data-v="pictures">Pictures</button><button type="button" data-v="writings">Writings</button><button type="button" data-v="both">Both</button></div></div>
+    <div class="frow"><span class="fl">Style</span><div class="seg" id="styleSeg"><button type="button" data-v="any">Anything</button><button type="button" data-v="drawn">Hand-drawn</button><button type="button" data-v="photo">Photos</button></div></div>
+    <div class="frow"><span class="fl">Order</span><div class="seg" id="sortSeg"><button type="button" data-v="best">Best match</button><button type="button" data-v="least">Least seen</button></div></div>
+  </div>
+
+  <div class="stacks" id="stacks" aria-label="Archives. Tap one to leave it out or put it back."></div>
+  <p class="stacks-note" id="stacksNote"></p>
+
+  <div class="starters" id="starters"></div>
+
+  <div class="resbar" id="resbar" hidden>
+    <span id="resCount"></span>
+    <button class="linkbtn" id="dupeNote" type="button" hidden></button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="noResults" hidden></div>
+  <div class="more"><button class="btn ghost" id="moreBtn" type="button" hidden>Load more</button></div>
+</section>
+
+<!-- ============ ACCOUNTS ============ -->
+<section id="view-accounts" class="view" aria-label="Strange accounts" hidden>
+  <div class="vhead">
+    <h2>Strange accounts</h2>
+    <p>Searches the words printed inside old newspapers and books for first-hand reports of odd things. Then it counts how many separate witnesses there really were.</p>
+  </div>
+  <form class="slip" id="accForm" role="search" autocomplete="off">
+    <label class="slip-l" for="aq">Look inside for</label>
+    <div class="slip-row">
+      <input id="aq" type="search" enterkeyhint="search" placeholder="strange light, giant skeleton" aria-label="Search inside old newspapers and books">
+      <button class="btn primary" type="submit">Search</button>
+    </div>
+  </form>
+  <div class="filters open">
+    <div class="frow"><span class="fl">Look in</span><div class="seg" id="lookSeg"><button type="button" data-v="all">All</button><button type="button" data-v="papers">Newspapers</button><button type="button" data-v="books">Books</button><button type="button" data-v="diaries">Diaries</button></div></div>
+    <div class="frow"><span class="fl">Years</span>
+      <div class="years" data-years="a">
+        <input type="number" inputmode="numeric" data-y="from" aria-label="From year"><button type="button" class="era-ad" data-e="from">AD</button>
+        <span>to</span>
+        <input type="number" inputmode="numeric" data-y="to" aria-label="To year"><button type="button" class="era-ad" data-e="to">AD</button>
+      </div></div>
+    <div class="frow"><span class="fl">State</span><select id="stateSel" aria-label="State"></select></div>
+  </div>
+  <div class="starters" id="accStarters"></div>
+  <div class="witness" id="witness" hidden></div>
+  <p class="status-line" id="accStatus" aria-live="polite"></p>
+  <div class="alist" id="alist"></div>
+  <div class="more"><button class="btn ghost" id="accMore" type="button" hidden>Load more</button></div>
+  <details class="tips"><summary>How to search old papers</summary>
+    <ul>
+      <li>Use their words: "strange light", not "UFO". Their words, at the top, can translate for you.</li>
+      <li>Two or three words work best. They're searched as an exact phrase.</li>
+      <li>Papers in the 1800s ran hoaxes next to real news, and copied each other word for word. The witness count groups copies so you can see how many separate reports there were.</li>
+    </ul>
+  </details>
+</section>
+
+<!-- ============ SECTIONS ============ -->
+<section id="view-sections" class="view" aria-label="Sections" hidden>
+  <div class="vhead"><h2>Sections</h2><p>Hand-picked shelves. Each one opens a search you can then change.</p></div>
+  <div class="shelves" id="shelves"></div>
+</section>
+
+<!-- ============ SAVED ============ -->
+<section id="view-saved" class="view" aria-label="Saved" hidden>
+  <div class="vhead"><h2>Saved</h2><p id="savedSub"></p></div>
+  <div class="actions">
+    <button class="btn ghost sm" id="dlCsv" type="button">Download CSV</button>
+    <button class="btn ghost sm" id="dlJson" type="button">Download JSON</button>
+    <button class="btn ghost sm" id="importBtn" type="button">Import JSON</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+  <div class="grid" id="savedGrid"></div>
+  <div class="empty" id="savedEmpty" hidden><h3>Nothing saved yet</h3><p>Open any find and tap Save to keep it here with your notes. Finds from the old Deep Stacks come over with Import JSON.</p></div>
+
+  <div class="vhead sub"><h2>Compare</h2><p>Up to four finds side by side. Check dates and places before you call it a match.</p></div>
+  <div class="actions"><button class="btn ghost sm" id="copyCmp" type="button">Copy as list</button><button class="btn ghost sm" id="clearCmp" type="button">Clear</button></div>
+  <div class="cmp" id="cmpGrid"></div>
+  <div class="empty" id="cmpEmpty" hidden><p>Open a find and tap Compare. Two to four line up here.</p></div>
+</section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <button type="button" data-tab="search" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Search</button>
+  <button type="button" data-tab="accounts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 12.5h8M8 16h5"/></svg>Accounts</button>
+  <button type="button" data-tab="sections"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V5M8 20V3M12 20V7M16.5 20l-2.5-14M20 20V6"/></svg>Sections</button>
+  <button type="button" data-tab="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Saved <span class="count" id="savedCount"></span></span></button>
+</nav>
+
+<dialog class="sheet" id="detail" aria-labelledby="dTitle"><div class="sheet-body" id="detailBody"></div></dialog>
+<dialog class="sheet" id="panel" aria-label="Panel"><div class="sheet-body" id="panelBody"></div></dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:20px">Deep Stacks needs JavaScript to search the archives.</p></noscript>
+<script src="app.js"></script>
+<script src="ai.js"></script>
+</body>
+</html>
