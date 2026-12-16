@@ -673,7 +673,14 @@ async function caSearch({ q, state, from, to, c = 20, page = 1, signal }) {
   if (f > t) return { items: [], total: 0, skip: "these newspapers run 1770 to 1963" };
   const p = new URLSearchParams({ q, dates: `${f}/${t}`, fo: "json", c: String(c), sp: String(page), at: "pagination,results" });
   if (state) p.set("fa", "location_state:" + state.toLowerCase());
-  const d = await getJSON(LOC_CA + p, { ms: 55000, signal });
+  let d;
+  try { d = await getJSON(LOC_CA + p, { ms: 45000, signal }); }
+  catch (e) {
+    // The Library of Congress often stalls under load. Ask once more for a smaller page before giving up.
+    if (e.status === "cancel" || (signal && signal.aborted)) throw e;
+    p.set("c", String(Math.min(c, 10)));
+    d = await getJSON(LOC_CA + p, { ms: 40000, signal });
+  }
   const items = (d.results || []).map(r => {
     const img = (r.image_url || []).find(u => /\/full\//.test(u)) || "";
     const paper = String(r.title || "").replace(/^Image \d+ of /i, "").replace(/,\s*[A-Z][a-z]+\.? \d{1,2}, \d{4}\s*$/, "");
@@ -738,7 +745,7 @@ async function iaFullText({ q, from, to, diaries, page = 1, signal }) {
     return item({ id: `fts:${id}:${f.page_num || 0}`, src: "ia", kind: "account", title: cut(plain(f.title) || id, 200), year: yearOf(f.year) || yearOf(f.date), date: String(f.date || f.year || ""),
       creator: plain(first(f.creator)), holder: "Internet Archive", yearText: f.page_num ? `page ${f.page_num}` : "", book: true,
       thumb: `https://archive.org/services/img/${encodeURIComponent(id)}`, link: "https://archive.org" + (f.__href__ || `/details/${encodeURIComponent(id)}`),
-      excerpt: hl.slice(0, 3).join(" … "), enriched: true });
+      excerpt: hl.slice(0, 3).join(" … ").replace(/\{\{\{/g, "[[tag]]").replace(/\}\}\}/g, "[[/tag]]"), enriched: true });
   });
   return { items, total: b.hits.total || 0 };
 }
@@ -746,6 +753,7 @@ function phraseOf(q) { q = q.trim(); return /^".*"$/.test(q) || !/\s/.test(q) ? 
 async function runAccounts(fresh = true) {
   if (!A.q) return;
   store.set("acc", { q: A.q, look: A.look, from: A.from, to: A.to, state: A.state });
+  document.body.classList.add("asearched");
   if (fresh) { if (A.ctl) A.ctl.abort(); A.ctl = new AbortController(); A.seq++; A.page = 1; A.items = []; A.trace = null; A.filterGroup = null; $("#alist").replaceChildren(); $("#witness").hidden = true; }
   else A.page++;
   const seq = A.seq, signal = A.ctl.signal, phrase = phraseOf(A.q);
@@ -761,9 +769,9 @@ async function runAccounts(fresh = true) {
     if (seq !== A.seq) return;
     if (r.skip) { errs.push(`${name}: ${r.skip}`); return; }
     if (r.next || (r.total && A.page * 20 < r.total)) more = true;
-    A.items = A.items.concat(r.items); renderAccounts();
+    A.items = A.items.concat(r.items); renderAccounts(); scheduleWitness();
     r.items.filter(x => x.wc).forEach(x => enrichCA(x).then(() => { if (seq === A.seq) { renderAccounts(); scheduleWitness(); } }));
-  }).catch(e => { if (seq === A.seq && !(e && e.status === "cancel")) errs.push(`${name} ${errText(e)}`); }));
+  }).catch(e => { if (seq === A.seq && !(e && e.status === "cancel")) errs.push(name === "Newspapers" && (e.status === "timeout" || e.status >= 500) ? "The Library of Congress newspapers are slow or down right now. Try again later" : `${name} ${errText(e)}`); }));
   await Promise.allSettled(jobs);
   if (seq !== A.seq) return;
   $("#accMore").hidden = !more;

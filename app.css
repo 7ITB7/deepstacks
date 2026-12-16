@@ -243,3 +243,4 @@ textarea{min-height:80px;resize:vertical}
   background:var(--paper);color:#1b1733;font-weight:500;font-size:14.5px;padding:10px 15px;border-radius:9px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.asearched #accStarters{display:none}
