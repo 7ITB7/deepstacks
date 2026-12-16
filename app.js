@@ -825,7 +825,7 @@ function computeWitness() {
   const bars = h("div", { class: "w-bars", "aria-hidden": "true" }, groups.slice(0, 40).map(g => h("i", { style: `--c:${g.c};height:${Math.max(10, g.list.length / groups[0].list.length * 100)}%` })));
   const glist = h("div", { class: "w-groups" }, groups.slice(0, 8).map(g => h("button", { class: "w-g", type: "button", onclick: () => { A.filterGroup = A.filterGroup === g.n ? null : g.n; renderAccounts(); toast(A.filterGroup ? `Showing account ${g.n} only` : "Showing all pages"); } },
     h("span", { class: "sw", style: `--c:${g.c}` }), h("span", { class: "gt", text: `${g.n}. ${firstWords(g.first.excerpt, 12)}` }),
-    h("span", { class: "gn", text: `${g.list.length} page${g.list.length === 1 ? "" : "s"}, from ${g.first.yearText ? g.first.yearText.replace(/, page \d+$/, "") : fmtYear(g.first.year)}` }))));
+    h("span", { class: "gn", text: `${g.list.length} page${g.list.length === 1 ? "" : "s"}, from ${(g.first.date && longDate(g.first.date)) || fmtYear(g.first.year) || "an unknown date"}` }))));
   const aiSlot = h("div", { id: "witnessAI" });
   box.replaceChildren(
     h("div", { class: "w-head" }, h("span", { class: "w-big", text: String(groups.length) }),
