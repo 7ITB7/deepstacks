@@ -159,7 +159,7 @@ async function commons({ search, from, to, page, signal, allowUndated, src, hold
   const p = new URLSearchParams({
     action: "query", format: "json", origin: "*", generator: "search", gsrnamespace: "6",
     gsrsearch: search, gsrlimit: "50", gsroffset: String((page - 1) * 50),
-    prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: "400",
+    prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: "500",
     iiextmetadatafilter: "DateTimeOriginal|ObjectName|Artist|Credit|ImageDescription"
   });
   const d = await getJSON(WMAPI + p, { signal });
@@ -175,13 +175,13 @@ async function commons({ search, from, to, page, signal, allowUndated, src, hold
     items.push(item({ id: src + ":" + pg.pageid, src, title: cut(name, 200), year, yearText: year ? "" : cut(dateTxt, 30),
       creator: cut(plain(md.Artist && md.Artist.value), 120), holder: holder || cut(plain(md.Credit && md.Credit.value), 80) || "Wikimedia Commons",
       desc: cut(plain(md.ImageDescription && md.ImageDescription.value), 500),
-      thumb: ii.thumburl, large: ii.thumburl.replace(/\/400px-/, "/1200px-"), link: ii.descriptionurl }));
+      thumb: ii.thumburl, large: ii.thumburl.replace(/\/500px-/, "/1280px-"), link: ii.descriptionurl }));
   }
   return { items, total: d.query && d.query.searchinfo ? d.query.searchinfo.totalhits : null, done: !d.continue };
 }
 
 const SOURCES = {
-  ia: { name: "Internet Archive", short: "Internet Archive", c: "#f2b84b", hgt: 108,
+  ia: { name: "Internet Archive", short: "Internet Archive", c: "#f2b84b", hgt: 142,
     async search({ terms, from, to, kind, sort, page, signal }) {
       if (to < 1) return { skip: "nothing dated BC" };
       const pics = '(mediatype:image AND format:(JPEG OR PNG OR "JPEG 2000"))';
@@ -201,7 +201,7 @@ const SOURCES = {
       }));
       return { items, total, done: page * PER >= total };
     } },
-  loc: { name: "Library of Congress", short: "Library of Congress", c: "#5bc8f5", hgt: 120,
+  loc: { name: "Library of Congress", short: "Library of Congress", c: "#5bc8f5", hgt: 154,
     async search({ q, from, to, kind, page, signal }) {
       if (to < 1) return { skip: "nothing dated BC" };
       const plan = kind === "pictures" ? [["photos", PER]] : kind === "writings" ? [["manuscripts", 12], ["books", 12]] : [["photos", 16], ["manuscripts", 8]];
@@ -217,7 +217,7 @@ const SOURCES = {
       }
       return { items: interleave(lists), total, done };
     } },
-  eu: { name: "Europeana", short: "Europeana", c: "#a493ff", hgt: 96,
+  eu: { name: "Europeana", short: "Europeana", c: "#a493ff", hgt: 130,
     async search({ terms, from, to, kind, page, keys, signal }) {
       const p = new URLSearchParams({ wskey: keys.eu || "api2demo", query: orq(terms), rows: PER, start: (page - 1) * PER + 1, reusability: "open", profile: "standard" });
       if (from >= 1) p.append("qf", `YEAR:[${from} TO ${to}]`);
@@ -235,25 +235,24 @@ const SOURCES = {
       const total = d.totalResults || 0;
       return { items, total, done: page * PER >= total };
     } },
-  aic: { name: "Art Institute of Chicago", short: "Art Institute", c: "#ff6f91", hgt: 88,
+  aic: { name: "Art Institute of Chicago", short: "Art Institute", c: "#ff6f91", hgt: 122,
     async search({ q, from, to, kind, page, signal }) {
       if (kind === "writings") return { skip: "pictures only" };
-      if (page * PER > 1000) return { items: [], total: 0, done: true };
-      const params = { q, limit: PER, page,
-        fields: ["id", "title", "date_display", "date_start", "date_end", "artist_display", "image_id", "place_of_origin", "medium_display", "classification_title", "thumbnail"],
-        query: { bool: { filter: [{ range: { date_start: { lte: to } } }, { range: { date_end: { gte: from } } }, { term: { is_public_domain: true } }, { exists: { field: "image_id" } }] } } };
-      const d = await getJSON("https://api.artic.edu/api/v1/artworks/search?params=" + encodeURIComponent(JSON.stringify(params)), { signal, ms: 25000 });
+      if (page * 50 > 1000) return { items: [], total: 0, done: true };
+      // A plain query string: the Art Institute's firewall turns away the nested JSON form on some networks.
+      const p = new URLSearchParams({ q, limit: "50", page: String(page), fields: "id,title,date_display,date_start,date_end,artist_display,image_id,place_of_origin,medium_display,classification_title,thumbnail,is_public_domain" });
+      const d = await getJSON("https://api.artic.edu/api/v1/artworks/search?" + p, { signal, ms: 25000 });
       const base = (d.config && d.config.iiif_url) || "https://www.artic.edu/iiif/2";
-      const items = (d.data || []).filter(x => x.image_id).map(x => item({
+      const items = (d.data || []).filter(x => x.image_id && x.is_public_domain && !(x.date_start != null && x.date_start > to) && !(x.date_end != null && x.date_end < from)).map(x => item({
         id: "aic:" + x.id, src: "aic", title: cut(plain(x.title) || "Untitled", 200), year: x.date_start, yearText: x.date_display || "",
         creator: cut(plain(x.artist_display), 120), holder: "Art Institute of Chicago", place: plain(x.place_of_origin),
         medium: [x.classification_title, x.medium_display].filter(Boolean).join(", "), desc: plain(x.thumbnail && x.thumbnail.alt_text),
         thumb: `${base}/${x.image_id}/full/400,/0/default.jpg`, large: `${base}/${x.image_id}/full/843,/0/default.jpg`, link: `https://www.artic.edu/artworks/${x.id}`
       }));
       const total = (d.pagination && d.pagination.total) || 0;
-      return { items, total, done: page * PER >= Math.min(total, 1000) };
+      return { items, total, done: page * 50 >= Math.min(total, 1000) };
     } },
-  cma: { name: "Cleveland Museum of Art", short: "Cleveland Museum", c: "#6ee7a8", hgt: 100,
+  cma: { name: "Cleveland Museum of Art", short: "Cleveland Museum", c: "#6ee7a8", hgt: 134,
     async search({ q, from, to, kind, page, signal }) {
       if (kind === "writings") return { skip: "pictures only" };
       const p = new URLSearchParams({ q, has_image: "1", cc0: "1", created_after: String(from), created_before: String(to), limit: String(PER), skip: String((page - 1) * PER) });
@@ -267,18 +266,18 @@ const SOURCES = {
       const total = (d.info && d.info.total) || 0;
       return { items, total, done: page * PER >= total };
     } },
-  bl: { name: "British Library illustrations", short: "British Library", c: "#ff9a5c", hgt: 92,
+  bl: { name: "British Library illustrations", short: "British Library", c: "#ff9a5c", hgt: 126,
     async search({ terms, from, to, kind, page, signal }) {
       if (kind === "writings") return { skip: "pictures only" };
       if (to < 1600) return { skip: "these are from books printed 1600 to 1899" };
       return commons({ search: `${orq(terms.slice(0, 3))} incategory:"Images_from_the_British_Library_Mechanical_Curator_collection"`, from, to, page, signal, allowUndated: true, src: "bl", holder: "British Library" });
     } },
-  wm: { name: "Wikimedia Commons", short: "Wikimedia", c: "#4fd1c5", hgt: 104,
+  wm: { name: "Wikimedia Commons", short: "Wikimedia", c: "#4fd1c5", hgt: 138,
     async search({ terms, from, to, kind, page, signal }) {
       if (kind === "writings") return { skip: "pictures only" };
       return commons({ search: `${orq(terms.slice(0, 3))} filetype:bitmap`, from, to, page, signal, src: "wm" });
     } },
-  fl: { name: "Flickr Commons", short: "Flickr Commons", c: "#ff8fd8", hgt: 84, needsKey: "fl",
+  fl: { name: "Flickr Commons", short: "Flickr Commons", c: "#ff8fd8", hgt: 118, needsKey: "fl",
     async search({ q, from, to, kind, page, keys, signal }) {
       if (kind === "writings") return { skip: "pictures only" };
       const p = new URLSearchParams({ method: "flickr.photos.search", api_key: keys.fl, text: q, is_commons: "true", per_page: PER, page,
@@ -299,7 +298,7 @@ const SOURCES = {
       }
       return { items, total: +d.photos.total || 0, done: page >= d.photos.pages };
     } },
-  si: { name: "Smithsonian", short: "Smithsonian", c: "#c3ec6b", hgt: 112, needsKey: "si",
+  si: { name: "Smithsonian", short: "Smithsonian", c: "#c3ec6b", hgt: 146, needsKey: "si",
     async search({ terms, from, to, kind, page, keys, signal }) {
       if (kind === "writings") return { skip: "pictures only" };
       const p = new URLSearchParams({ q: `${orq(terms.slice(0, 3))} AND online_media_type:"Images"`, start: String((page - 1) * PER), rows: String(PER), api_key: keys.si });
@@ -437,8 +436,8 @@ function mergedItems() {
     // same thing listed twice: same title + year, or the same picture by fingerprint
     const key = (x.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 70) + "|" + (x.year || "");
     const prev = seenKey.get(key) || (S.dupeOf[x.id] && S.byId.get(S.dupeOf[x.id]));
-    if (prev && prev !== x && key.length > 8) { (prev.also = prev.also || new Set()).add(x.src); prev.alsoItems = (prev.alsoItems || []).filter(y => y.id !== x.id).concat([x]); hiddenDupes++; continue; }
-    if (S.dupeOf[x.id]) { const p2 = S.byId.get(S.dupeOf[x.id]); if (p2) { (p2.also = p2.also || new Set()).add(x.src); p2.alsoItems = (p2.alsoItems || []).filter(y => y.id !== x.id).concat([x]); hiddenDupes++; continue; } }
+    if (prev && prev !== x && key.length > 8) { if (prev.src !== x.src) (prev.also = prev.also || new Set()).add(x.src); prev.alsoItems = (prev.alsoItems || []).filter(y => y.id !== x.id).concat([x]); hiddenDupes++; continue; }
+    if (S.dupeOf[x.id]) { const p2 = S.byId.get(S.dupeOf[x.id]); if (p2) { if (p2.src !== x.src) (p2.also = p2.also || new Set()).add(x.src); p2.alsoItems = (p2.alsoItems || []).filter(y => y.id !== x.id).concat([x]); hiddenDupes++; continue; } }
     seenKey.set(key, x); out.push(x);
   }
   if (P.sort === "least") out.sort((a, b) => (a.seen == null) - (b.seen == null) || (a.seen || 0) - (b.seen || 0));

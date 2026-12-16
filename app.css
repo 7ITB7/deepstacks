@@ -83,7 +83,7 @@ select{background:var(--night2);border:1px solid var(--rule);border-radius:8px;p
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent);transition:opacity .2s}
 .spine::before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--fill,0%);background:var(--c);transition:height .6s cubic-bezier(.2,.8,.2,1)}
 .spine .nm{position:absolute;left:50%;bottom:24px;transform:translateX(-50%) rotate(180deg);writing-mode:vertical-rl;white-space:nowrap;
-  font-family:var(--serif);font-size:13px;letter-spacing:.01em;line-height:1;mix-blend-mode:normal;z-index:1}
+  font-family:var(--serif);font-size:12px;letter-spacing:.01em;line-height:1;mix-blend-mode:normal;z-index:1}
 .spine .n{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;z-index:1}
 .spine.full .nm,.spine.full .n{color:#17132e}
 .spine[aria-pressed="false"]{opacity:.32;box-shadow:inset 0 0 0 1px var(--rule)}
