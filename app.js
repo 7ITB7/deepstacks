@@ -220,7 +220,7 @@ const SOURCES = {
   eu: { name: "Europeana", short: "Europeana", c: "#a493ff", hgt: 130,
     async search({ terms, from, to, kind, page, keys, signal }) {
       const p = new URLSearchParams({ wskey: keys.eu || "api2demo", query: orq(terms), rows: PER, start: (page - 1) * PER + 1, reusability: "open", profile: "standard" });
-      if (from >= 1) p.append("qf", `YEAR:[${from} TO ${to}]`);
+      p.append("qf", `YEAR:[${from >= 1 ? from : "*"} TO ${to}]`); // undated modern objects (radios, chainsaws) stay out
       p.append("qf", kind === "pictures" ? "TYPE:IMAGE" : kind === "writings" ? "TYPE:TEXT" : "TYPE:(IMAGE OR TEXT)");
       const d = await getJSON("https://api.europeana.eu/record/v2/search.json?" + p, { signal });
       if (d.success === false) { const e = new Error(d.error || "rejected"); e.status = 401; throw e; }
