@@ -23,12 +23,12 @@ const aiMsg = e => MSG[e && e.kind] || "Something went wrong with the AI call.";
 
 /* ---- models ---- */
 async function loadModels() {
-  if (AI.models && Date.now() - AI.models.at < 864e5) return AI.models.list;
+  if (AI.models && AI.models.v === 2 && Date.now() - AI.models.at < 864e5) return AI.models.list;
   try {
     const r = await fetch(OR + "/models"); const d = await r.json();
-    const list = (d.data || []).map(m => ({ id: m.id, name: m.name, ctx: m.context_length || 0, vision: ((m.architecture || {}).input_modalities || []).includes("image"),
+    const list = (d.data || []).filter(m => { const o = (m.architecture || {}).output_modalities; return (!o || (o.length === 1 && o[0] === "text")) && !/router|switchyard|fusion|body builder|toolcall/i.test(m.name || ""); }).map(m => ({ id: m.id, name: m.name, ctx: m.context_length || 0, vision: ((m.architecture || {}).input_modalities || []).includes("image"),
       price: +((m.pricing || {}).prompt || 0) + +((m.pricing || {}).completion || 0) }));
-    AI.models = { at: Date.now(), list }; store.set("orModels", AI.models); return list;
+    AI.models = { v: 2, at: Date.now(), list }; store.set("orModels", AI.models); return list;
   } catch (e) { return (AI.models && AI.models.list) || []; }
 }
 async function pickModel({ vision = false } = {}) {
